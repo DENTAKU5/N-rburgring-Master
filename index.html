@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nürburgring Corner Master v2</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif; background: #1a1a1a; color: #fff; text-align: center; padding: 20px; }
+        .container { max-width: 550px; margin: auto; background: #2a2a2a; padding: 30px; border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.6); border: 1px solid #3d3d3d; }
+        h1 { color: #e10600; font-style: italic; letter-spacing: 2px; margin-bottom: 5px; }
+        .subtitle { font-size: 0.8rem; color: #888; margin-bottom: 25px; }
+        .mode-selector { margin-bottom: 25px; }
+        button { background: #e10600; border: none; color: white; padding: 12px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; margin: 5px; transition: 0.2s; font-size: 0.9rem; }
+        button:hover { background: #ff1e16; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(225, 6, 0, 0.3); }
+        button:active { transform: translateY(0); }
+        
+        .card { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #333; border: 2px solid #444; border-radius: 15px; margin: 20px 0; cursor: pointer; padding: 20px; transition: 0.3s; position: relative; overflow: hidden; }
+        .card:hover { border-color: #e10600; background: #383838; }
+        
+        /* カード内部のレイアウト */
+        .card-inner { width: 100%; }
+        .corner-id { font-size: 0.9rem; color: #e10600; font-weight: bold; margin-bottom: 10px; }
+        .corner-name { font-size: 1.8rem; font-weight: 900; margin: 0; line-height: 1.2; }
+        .corner-reading { font-size: 1rem; color: #aaa; margin-top: 5px; font-weight: bold; }
+        .divider { width: 40px; height: 3px; background: #e10600; margin: 20px auto; }
+        .corner-desc { font-size: 0.95rem; color: #ddd; line-height: 1.6; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; }
+        
+        .stats { font-size: 0.85rem; color: #888; font-family: monospace; }
+        .hint { font-size: 0.8rem; color: #666; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Nürburgring Master</h1>
+    <div class="subtitle">The Green Hell Learning Tool</div>
+
+    <div class="mode-selector">
+        <button onclick="setTrack('gp')">GPコース</button>
+        <button onclick="setTrack('nord')">ノルドシュライフェ</button>
+    </div>
+
+    <div id="quiz-area">
+        <div class="stats"><span id="track-name">SELECT TRACK</span> : <span id="counter">0/0</span></div>
+        
+        <div class="card" id="card" onclick="flipCard()">
+            <div id="card-content">コースを選択してください</div>
+        </div>
+
+        <div class="hint">カードをタップで正解を表示</div>
+        <div style="margin-top: 20px;">
+            <button onclick="nextCard()" style="background:#555">次のコーナー ❯</button>
+            <button onclick="shuffleCards()" style="background:#333; color:#aaa">シャッフル</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const data = {
+        gp: [
+            { id: 1, name: "Yokohama-S", read: "ヨコハマ・エス", desc: "旧Castrol-S。第1コーナー。急な右旋回。" },
+            { id: 2, name: "Mercedes-Arena", read: "メルセデス・アレーナ", desc: "2002年新設の低速複合セクション。" },
+            { id: 3, name: "Valvoline-Kurve", read: "ヴァルヴォリン・クルヴェ", desc: "アリーナを抜けた後の左。アウト側に膨らみやすい。" },
+            { id: 4, name: "Ford-Kurve", read: "フォード・クルヴェ", desc: "少し下りながら回り込む右コーナー。" },
+            { id: 5, name: "Dunlop-Kehre", read: "ダンロップ・ケーレ", desc: "GPコースで最も低い地点にあるヘアピン。" },
+            { id: 6, name: "Schumacher-S", read: "シューマッハ・エス", desc: "ミハエル・シューマッハにちなんだ高速S字。" },
+            { id: 7, name: "Kumho-Kurve", read: "クムホ・クルヴェ", desc: "バックストレートへ繋がる重要な右。" },
+            { id: 8, name: "Bit-Kurve", read: "ビット・クルヴェ", desc: "地元ビールメーカー「ビットブルガー」が由来。" },
+            { id: 9, name: "Veedol-Schikane", read: "フィードール・シケイン", desc: "最終手前の難所。縁石の使い方が鍵。" },
+            { id: 10, name: "Coca-Cola-Kurve", read: "コカ・コーラ・クルヴェ", desc: "ホームストレートへ立ち上がる最終右。" }
+        ],
+        nord: [
+            { id: 1, name: "Antoniusbuche", read: "アントニウスブーヘ", desc: "超高速の左。昔ここに大きなブナの木があった。" },
+            { id: 2, name: "Tiergarten", read: "ティアガルテン", desc: "動物園。かつてこの近くに動物の埋葬地があった。" },
+            { id: 3, name: "Hohenrain", read: "ホーエンライン", desc: "T13手前のシケイン状のセクション。" },
+            { id: 4, name: "Sabine-Schmitz-Kurve", read: "サビーネ・シュミッツ・クルヴェ", desc: "ニュルの女王と呼ばれた故サビーネを称えたコーナー。" },
+            { id: 5, name: "Hatzenbach", read: "ハッツェンバッハ", desc: "森の中を縫うように走るリズミカルなS字の連続。" },
+            { id: 6, name: "Hocheichen", read: "ホッホアイヒェン", desc: "「高い樫の木」。ハッツェンバッハ直後の右。" },
+            { id: 7, name: "Flugplatz", read: "フルーグプラッツ", desc: "「飛行場」。マシンが空を飛ぶほど跳ねる超高速域。" },
+            { id: 8, name: "Schwedenkreuz", read: "シュヴェーデンクロイツ", desc: "「スウェーデンの十字架」。最も度胸がいる高速左。" },
+            { id: 9, name: "Aremberg", read: "アーレムベルク", desc: "橋の手前にある右のハードブレーキングコーナー。" },
+            { id: 10, name: "Fuchsröhre", read: "フクスレーレ", desc: "「キツネの穴」。一気に谷底へ下る圧巻のセクション。" },
+            { id: 11, name: "Adenauer Forst", read: "アデナウアー・フォルスト", desc: "入り口を見失いやすい、森の中のシケイン。" },
+            { id: 12, name: "Metzgesfeld", read: "メッツゲスフェルト", desc: "見晴らしが良くなる高速セクション。" },
+            { id: 13, name: "Kallenhard", read: "カレンハルト", desc: "非常に滑りやすく、出口が閉じていく右。" },
+            { id: 14, name: "Wehrseifen", read: "ヴェーアザイフェン", desc: "コース中、最も平均速度が低いタイトな左ヘアピン。" },
+            { id: 15, name: "Breidscheid", read: "ブライトシャイト", desc: "アデナウの街。コースで唯一、橋の下に公道がある。" },
+            { id: 16, name: "Ex-Mühle", read: "エクス・ミューレ", desc: "水車小屋跡。急激な上り勾配が始まる地点。" },
+            { id: 17, name: "Bergwerk", read: "ベルクヴェルク", desc: "「鉱山」。ニキ・ラウダの事故現場としても知られる。" },
+            { id: 18, name: "Kesselchen", read: "ケッセルヒェン", desc: "「小さな谷」。延々と続く長い全開の上り区間。" },
+            { id: 19, name: "Mutkurve", read: "ムートクルヴェ", desc: "「勇気のコーナー」。超高速でのブラインド左。" },
+            { id: 20, name: "Caracciola-Karussell", read: "カラツィオラ・カルッセル", desc: "象徴的なコンクリートバンク。内側の溝を走る。" },
+            { id: 21, name: "Hohe Acht", read: "ホーエ・アハト", desc: "コースの最高地点。ここからは下り基調に。" },
+            { id: 22, name: "Wippermann", read: "ヴィッパーマン", desc: "「シーソー」。縁石を乗り越えてリズムを作る。" },
+            { id: 23, name: "Eschbach", read: "エッシュバッハ", desc: "観客が多く、マシンの挙動が乱れやすい下り。" },
+            { id: 24, name: "Brünnchen", read: "ブリュンヒェン", desc: "YouTubeコーナー。多くのクラッシュ動画がここで撮られる。" },
+            { id: 25, name: "Pflanzgarten", read: "プフランツガルテン", desc: "「植物園」。マシンが完全に離陸するジャンプスポット。" },
+            { id: 26, name: "Stefan-Bellof-S", read: "ステファン・ベロフ・エス", desc: "不滅の記録保持者の名を冠した超高速S字。" },
+            { id: 27, name: "Schwalbenschwanz", read: "シュヴァルベンシュヴァンツ", desc: "「ツバメの尾」。小さな第2のカルッセルがある。" },
+            { id: 28, name: "Galgenkopf", read: "ガルゲンコップ", desc: "「絞首台の丘」。最終ストレートへ向かう大きな右。" },
+            { id: 29, name: "Döttinger Höhe", read: "デッティンガー・ヘーエ", desc: "2km以上に及ぶ超ロングストレート。" },
+            { id: 30, name: "Antoniusbuche", read: "アントニウスブーヘ(終点)", desc: "1周を締めくくる超高速セクション。" }
+        ]
+    };
+
+    let currentTrack = [];
+    let currentIndex = 0;
+    let isFlipped = false;
+
+    function setTrack(mode) {
+        currentTrack = [...data[mode]];
+        document.getElementById('track-name').innerText = mode.toUpperCase();
+        currentIndex = 0;
+        isFlipped = false;
+        showCard();
+    }
+
+    function showCard() {
+        const cardContent = document.getElementById('card-content');
+        const counter = document.getElementById('counter');
+        if (currentTrack.length === 0) return;
+        
+        counter.innerText = `${currentIndex + 1} / ${currentTrack.length}`;
+        cardContent.innerHTML = `<div class="corner-id">SECTION ${currentTrack[currentIndex].id}</div><div class="corner-name" style="color:#666">???</div>`;
+        isFlipped = false;
+    }
+
+    function flipCard() {
+        const cardContent = document.getElementById('card-content');
+        const item = currentTrack[currentIndex];
+        
+        if (!isFlipped) {
+            cardContent.innerHTML = `
+                <div class="card-inner">
+                    <div class="corner-id">SECTION ${item.id}</div>
+                    <div class="corner-name">${item.name}</div>
+                    <div class="corner-reading">${item.read}</div>
+                    <div class="divider"></div>
+                    <div class="corner-desc">${item.desc}</div>
+                </div>
+            `;
+        } else {
+            showCard();
+        }
+        isFlipped = !isFlipped;
+    }
+
+    function nextCard() {
+        if (currentTrack.length === 0) return;
+        currentIndex = (currentIndex + 1) % currentTrack.length;
+        showCard();
+    }
+
+    function shuffleCards() {
+        if (currentTrack.length === 0) return;
+        currentTrack.sort(() => Math.random() - 0.5);
+        currentIndex = 0;
+        showCard();
+    }
+</script>
+</body>
+</html>
